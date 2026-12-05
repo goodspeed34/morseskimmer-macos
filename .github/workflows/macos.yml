@@ -34,9 +34,11 @@ jobs:
 
       - name: Build and test
         run: |
-          export PATH="$(brew --prefix wxwidgets@3.2)/bin:$PATH"
+          wx_config="$(brew --prefix wxwidgets@3.2)/bin/wx-config-3.2"
+          printf "[binaries]\nwx-config = '%s'\n" "$wx_config" > "$RUNNER_TEMP/macos.ini"
+          "$wx_config" --version
           export PKG_CONFIG_PATH="$(brew --prefix curl)/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
-          meson setup build --buildtype=release
+          meson setup build --buildtype=release --native-file "$RUNNER_TEMP/macos.ini"
           meson compile -C build
           meson test -C build --print-errorlogs
 
@@ -46,7 +48,6 @@ jobs:
       - name: Upload app
         uses: actions/upload-artifact@v7
         with:
-          name: MorseSkimmer-macOS-${{ matrix.arch }}
           path: dist/MorseSkimmer-macOS-${{ matrix.arch }}.zip
           archive: false
           if-no-files-found: error
