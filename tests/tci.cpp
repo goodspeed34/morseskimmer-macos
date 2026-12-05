@@ -395,6 +395,8 @@ void testConnectionDiagnostics() {
     bound.bind({net::ip::address_v4::loopback(), 0});
     TciSettings settings;
     settings.port = bound.local_endpoint().port();
+    // A bound socket can silently drop SYNs on macOS until it is closed.
+    bound.close();
     TciCapture capture(settings, false);
     verifyConnectionError(capture, "127.0.0.1:" + std::to_string(settings.port), "connection was refused");
 
