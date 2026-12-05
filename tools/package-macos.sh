@@ -7,7 +7,7 @@ version=$(meson introspect build --projectinfo | python3 -c 'import json, sys; p
 app="$PWD/dist/Morse Skimmer.app"
 contents="$app/Contents"
 executable="$contents/MacOS/MorseSkimmer"
-mkdir -p "$contents/Resources/locale/zh_CN/LC_MESSAGES" "$contents/Resources"
+mkdir -p "$contents/MacOS" "$contents/Resources/locale/zh_CN/LC_MESSAGES"
 install -m 755 build/MorseSkimmer "$executable"
 install -m 644 build/morseskimmer.mo "$contents/Resources/locale/zh_CN/LC_MESSAGES/"
 cp LICENSE THIRD-PARTY.md "$contents/Resources/"
