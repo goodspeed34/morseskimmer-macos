@@ -7,9 +7,9 @@ version=$(meson introspect build --projectinfo | python3 -c 'import json, sys; p
 app="$PWD/dist/Morse Skimmer.app"
 contents="$app/Contents"
 executable="$contents/MacOS/MorseSkimmer"
-mkdir -p "$contents/MacOS/locale/zh_CN/LC_MESSAGES" "$contents/Resources"
+mkdir -p "$contents/Resources/locale/zh_CN/LC_MESSAGES" "$contents/Resources"
 install -m 755 build/MorseSkimmer "$executable"
-install -m 644 build/morseskimmer.mo "$contents/MacOS/locale/zh_CN/LC_MESSAGES/"
+install -m 644 build/morseskimmer.mo "$contents/Resources/locale/zh_CN/LC_MESSAGES/"
 cp LICENSE THIRD-PARTY.md "$contents/Resources/"
 
 cat > "$contents/Info.plist" <<EOF
@@ -61,7 +61,15 @@ codesign --force --sign - "$app"
 plutil -lint "$contents/Info.plist"
 codesign --verify --deep --strict "$app"
 
-"$executable" > dist/macos-startup.log 2>&1 &
+archive="dist/MorseSkimmer-macOS-$arch.zip"
+ditto -c -k --keepParent "$app" "$archive"
+unzip -tq "$archive"
+smoke_dir=$(mktemp -d)
+ditto -x -k "$archive" "$smoke_dir"
+smoke_app="$smoke_dir/Morse Skimmer.app"
+codesign --verify --deep --strict "$smoke_app"
+
+"$smoke_app/Contents/MacOS/MorseSkimmer" > dist/macos-startup.log 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 sleep 8
@@ -73,6 +81,3 @@ fi
 kill "$pid"
 wait "$pid" || true
 trap - EXIT
-
-ditto -c -k --keepParent "$app" "dist/MorseSkimmer-macOS-$arch.zip"
-unzip -tq "dist/MorseSkimmer-macOS-$arch.zip"

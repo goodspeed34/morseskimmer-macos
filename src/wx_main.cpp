@@ -199,6 +199,10 @@ void initializeTranslations(const std::string& selection) {
     wxFileTranslationsLoader::AddCatalogLookupPathPrefix(executableDir + wxFILE_SEP_PATH + "locale");
     wxFileTranslationsLoader::AddCatalogLookupPathPrefix(
         executableDir + wxFILE_SEP_PATH + ".." + wxFILE_SEP_PATH + "share" + wxFILE_SEP_PATH + "locale");
+#ifdef __APPLE__
+    wxFileTranslationsLoader::AddCatalogLookupPathPrefix(
+        wxStandardPaths::Get().GetResourcesDir() + wxFILE_SEP_PATH + "locale");
+#endif
     auto* translations = wxTranslations::Get();
     const wxLanguage language = selection == "zh_CN" ? wxLANGUAGE_CHINESE_SIMPLIFIED
         : selection == "en" ? wxLANGUAGE_ENGLISH_US : wxLANGUAGE_DEFAULT;
