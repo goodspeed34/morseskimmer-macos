@@ -35,15 +35,19 @@ dylibbundler -b -x "$executable" -d "$contents/Frameworks/" \
     -p '@executable_path/../Frameworks/' -cd -ns
 
 for binary in "$executable" "$contents/Frameworks/"*.dylib; do
-    lipo -verify_arch "$arch" "$binary"
+    lipo "$binary" -verify_arch "$arch"
     while IFS= read -r rpath; do
         install_name_tool -delete_rpath "$rpath" "$binary"
-    done < <(otool -l "$binary" | awk '/cmd LC_RPATH/{getline; getline; print $2}' | sort -u | grep -E '^(/opt/homebrew/|/usr/local/)' || true)
+    done < <(otool -l "$binary" | awk '/cmd LC_RPATH/{getline; getline; print $2}')
     while IFS= read -r dependency; do
         case "$dependency" in
             /usr/lib/*|/System/Library/*) ;;
-            @executable_path/../Frameworks/*|@rpath/*|@loader_path/*)
+            @executable_path/../Frameworks/*)
                 test -f "$contents/Frameworks/${dependency##*/}"
+                ;;
+            @rpath/*|@loader_path/*)
+                test -f "$contents/Frameworks/${dependency##*/}"
+                install_name_tool -change "$dependency" "@executable_path/../Frameworks/${dependency##*/}" "$binary"
                 ;;
             *) printf 'Unbundled dependency in %s: %s\n' "$binary" "$dependency" >&2; exit 1 ;;
         esac
