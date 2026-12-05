@@ -1,0 +1,53 @@
+name: Build macOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      MACOSX_DEPLOYMENT_TARGET: '15.0'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: brew install meson ninja pkgconf wxwidgets@3.2 cairo fftw portaudio boost curl dylibbundler
+
+      - name: Build and test
+        run: |
+          export PATH="$(brew --prefix wxwidgets@3.2)/bin:$PATH"
+          export PKG_CONFIG_PATH="$(brew --prefix curl)/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+          meson setup build --buildtype=release
+          meson compile -C build
+          meson test -C build --print-errorlogs
+
+      - name: Package and smoke-test
+        run: bash tools/package-macos.sh "${{ matrix.arch }}"
+
+      - name: Upload app
+        uses: actions/upload-artifact@v7
+        with:
+          name: MorseSkimmer-macOS-${{ matrix.arch }}
+          path: dist/MorseSkimmer-macOS-${{ matrix.arch }}.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 90
